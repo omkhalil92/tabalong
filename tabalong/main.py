@@ -46,8 +46,19 @@ def main() -> None:
     loop_ref: list[AppLoop] = []
 
     def open_prefs() -> None:
-        from .ui.prefs_window import open_prefs_window
-        open_prefs_window(prefs, on_save=lambda _: logger.info("Preferences saved"))
+        # On macOS the tray menu callback runs on the main thread; calling
+        # pywebview.create_window() synchronously from there deadlocks the
+        # cocoa loop.  Dispatch to a background thread so creation works.
+        logger.info("Opening preferences window")
+
+        def _open() -> None:
+            try:
+                from .ui.prefs_window import open_prefs_window
+                open_prefs_window(prefs, on_save=lambda _: logger.info("Preferences saved"))
+            except Exception:
+                logger.exception("Failed to open preferences window")
+
+        threading.Thread(target=_open, daemon=True, name="PrefsWindow").start()
 
     def quit_app() -> None:
         try:
@@ -77,6 +88,7 @@ def main() -> None:
             navigate_fn=window.navigate,
             status_fn=window.set_status,
             prefs=prefs,
+            smart_navigate_fn=window.smart_navigate,
         )
         loop_ref.append(loop)
 

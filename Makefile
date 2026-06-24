@@ -1,4 +1,4 @@
-.PHONY: run test build-macos build-windows clean
+.PHONY: run test build-macos build-windows release-macos clean
 
 # Run in development mode (FakeReader on unsupported platforms)
 run:
@@ -15,6 +15,11 @@ build-macos:
 	@echo "Built: dist/TabAlong.app"
 	@echo "To test: open dist/TabAlong.app"
 	@echo "Note: Gatekeeper will block unsigned apps — right-click → Open on first launch."
+
+# Build + sign + notarize + staple, producing a distributable zip.
+# Requires TABALONG_SIGN_ID / TEAM_ID / APPLE_ID / APP_PW env vars (see script).
+release-macos: build-macos
+	./build/sign_and_notarize.sh
 
 # Build Windows .exe (run this on Windows)
 build-windows:

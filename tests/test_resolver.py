@@ -30,10 +30,10 @@ def results():
 # ---------------------------------------------------------------------------
 
 @pytest.mark.parametrize("raw, expected", [
-    ("Official", "Official"),
-    ("official tab", "Official"),
-    ("Guitar Pro", "Official"),
-    ("Pro", "Official"),
+    ("Official", "Pro Tab"),
+    ("official tab", "Pro Tab"),
+    ("Guitar Pro", "Pro Tab"),
+    ("Pro", "Pro Tab"),
     ("Chords", "Chords"),
     ("Ukulele Chords", "Ukulele"),
     ("Bass Tab", "Bass"),
@@ -50,10 +50,10 @@ def test_normalize_type(raw, expected):
 # rank_results — preference chain
 # ---------------------------------------------------------------------------
 
-def test_official_wins_by_default(results):
-    tab = rank_results(results)
+def test_pro_tab_wins_when_first_in_chain(results):
+    tab = rank_results(results, preference_chain=["Pro Tab", "Chords", "Tab"])
     assert tab is not None
-    assert tab.tab_type == "Official"
+    assert tab.tab_type == "Pro Tab"
     assert "official" in tab.url
 
 
@@ -107,11 +107,11 @@ def test_custom_preference_chain(results):
     assert tab.tab_type == "Bass"
 
 
-def test_official_bypasses_min_votes(results):
-    # Official has votes=0 in fixture but should still win.
-    tab = rank_results(results, min_votes=1000)
+def test_pro_tab_bypasses_min_votes(results):
+    # Pro Tab (official) has votes=0 in fixture but should still win when first.
+    tab = rank_results(results, preference_chain=["Pro Tab", "Chords", "Tab"], min_votes=1000)
     assert tab is not None
-    assert tab.tab_type == "Official"
+    assert tab.tab_type == "Pro Tab"
 
 
 def test_empty_results_returns_none():

@@ -14,7 +14,7 @@ from ..prefs import Prefs
 
 logger = logging.getLogger(__name__)
 
-ALL_TAB_TYPES = ["Official", "Chords", "Tab", "Bass", "Ukulele", "Power", "Drums"]
+ALL_TAB_TYPES = ["Pro Tab", "Chords", "Tab", "Bass", "Ukulele", "Power", "Drums"]
 
 # ---------------------------------------------------------------------------
 # Embedded HTML — dark theme, drag-sort list, license section

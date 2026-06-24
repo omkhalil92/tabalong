@@ -31,8 +31,11 @@ logger = logging.getLogger(__name__)
 _CONFIG_DIR = Path(user_config_dir("TabAlong", appauthor=False))
 _CACHE_FILE = _CONFIG_DIR / "license.json"
 
-# Override with your Gumroad product permalink via env var or by editing this line.
-GUMROAD_PRODUCT = os.environ.get("TABALONG_GUMROAD_PRODUCT", "tabalong")
+# Gumroad's verify API now requires the product_id (not the permalink).
+# Find yours in: Gumroad product → Settings, or from the verify error message.
+GUMROAD_PRODUCT_ID = os.environ.get(
+    "TABALONG_GUMROAD_PRODUCT_ID", "fCOofIwCfX4xE6xNw14T9w=="
+)
 GUMROAD_VERIFY_URL = "https://api.gumroad.com/v2/licenses/verify"
 
 CACHE_TTL_DAYS = 30
@@ -100,7 +103,12 @@ def _verify_online(key: str) -> LicenseResult:
     try:
         resp = requests.post(
             GUMROAD_VERIFY_URL,
-            data={"product_permalink": GUMROAD_PRODUCT, "license_key": key},
+            data={
+                "product_id": GUMROAD_PRODUCT_ID,
+                "license_key": key,
+                # Don't inflate the activation count on every routine check.
+                "increment_uses_count": "false",
+            },
             timeout=_VERIFY_TIMEOUT,
         )
         data = resp.json()

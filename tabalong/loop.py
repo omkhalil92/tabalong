@@ -39,11 +39,13 @@ class AppLoop:
         status_fn: Callable[[str], None],
         prefs: Prefs,
         debounce: float = DEBOUNCE_SECONDS,
+        smart_navigate_fn: Optional[Callable] = None,
     ) -> None:
         self._navigate = navigate_fn
         self._set_status = status_fn
         self._prefs = prefs
         self._debounce = debounce
+        self._smart_navigate = smart_navigate_fn
 
         self._paused = False
         self._last_track: Optional[Track] = None
@@ -111,26 +113,53 @@ class AppLoop:
         self._set_status(f"Looking up: {track.display()}…")
 
         lic = check_license()
-        if lic.is_pro:
-            try:
-                url = resolve(
-                    query,
-                    preference_chain=self._prefs.preference_chain,
-                    min_votes=self._prefs.min_votes,
-                )
-            except Exception:
-                logger.exception("Resolver raised unexpectedly")
-                url = search_url(query)
-        else:
-            # Free tier: skip the resolver, go straight to the search page.
-            url = search_url(query)
-
-        self._set_status(f"Now: {track.display()}")
 
         if self._prefs.mode == "follow" or force_navigate:
-            import webbrowser
-            if self._prefs.use_webview:
+            if not lic.is_pro:
+                # Free tier: open the search results page.
+                url = search_url(query)
+                if self._prefs.use_webview:
+                    self._navigate(url)
+                else:
+                    import webbrowser
+                    webbrowser.open(url)
+
+            elif self._prefs.use_webview and self._smart_navigate:
+                # Pro + webview: load the search page in-app so UG gets the
+                # page view, then JS-extract the best tab and jump to it.
+                self._smart_navigate(
+                    search_url(query),
+                    self._prefs.preference_chain,
+                    self._prefs.min_votes,
+                    track.artist,
+                    track.title,
+                )
+
+            elif self._prefs.use_webview:
+                # Pro + webview with no smart_navigate wired (tests / fallback).
+                try:
+                    url = resolve(
+                        query,
+                        preference_chain=self._prefs.preference_chain,
+                        min_votes=self._prefs.min_votes,
+                    )
+                except Exception:
+                    logger.exception("Resolver raised unexpectedly")
+                    url = search_url(query)
                 self._navigate(url)
+
             else:
+                # Pro + browser: HTTP resolve then open in default browser.
+                import webbrowser
+                try:
+                    url = resolve(
+                        query,
+                        preference_chain=self._prefs.preference_chain,
+                        min_votes=self._prefs.min_votes,
+                    )
+                except Exception:
+                    logger.exception("Resolver raised unexpectedly")
+                    url = search_url(query)
                 webbrowser.open(url)
-        # In manual mode navigation waits until the user presses "Find Tab".
+
+        self._set_status(f"Now: {track.display()}")
