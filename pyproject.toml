@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "tabalong"
+version = "0.1.0"
+description = "Hands-free Ultimate Guitar tab finder for whatever's playing"
+requires-python = ">=3.9"
+dependencies = [
+    "pywebview>=5.0",
+    "requests>=2.31",
+    "beautifulsoup4>=4.12",
+    "pystray>=0.19",
+    "Pillow>=10.0",
+    "platformdirs>=4.0",
+]
+
+[project.optional-dependencies]
+windows = ["winsdk>=1.0.0b10"]
+dev = ["pytest>=8.0", "pytest-mock>=3.12", "responses>=0.25"]
+
+[project.scripts]
+tabalong = "tabalong.main:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["tabalong*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

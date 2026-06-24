@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/__pycache__/
+build/tabalong-macos/
+build/tabalong-windows/
+*.spec.bak
+.DS_Store
+*.dylib
+vendor/libMediaRemoteAdapter.dylib
+*.log
+*.json
+!tests/fixtures/*.json

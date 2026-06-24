@@ -1,0 +1,36 @@
+name: Build Windows
+
+on:
+  workflow_dispatch:   # run manually from the Actions tab
+  push:
+    branches: [main]
+    paths:
+      - 'tabalong/**'
+      - 'build/tabalong-windows.spec'
+      - '.github/workflows/build-windows.yml'
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          pip install pyinstaller pywebview pystray Pillow requests beautifulsoup4 platformdirs winsdk
+
+      - name: Build exe
+        run: python -m PyInstaller build/tabalong-windows.spec --noconfirm
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TabAlong-Windows
+          path: dist/TabAlong.exe
+          retention-days: 30

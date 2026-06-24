@@ -1,0 +1,65 @@
+[
+  {
+    "id": 1,
+    "song_name": "Wonderwall",
+    "artist_name": "Oasis",
+    "type": "Official",
+    "votes": 0,
+    "rating": 5.0,
+    "tab_url": "https://tabs.ultimate-guitar.com/tab/oasis/wonderwall-official-1"
+  },
+  {
+    "id": 2,
+    "song_name": "Wonderwall",
+    "artist_name": "Oasis",
+    "type": "Chords",
+    "votes": 450,
+    "rating": 4.8,
+    "tab_url": "https://tabs.ultimate-guitar.com/tab/oasis/wonderwall-chords-27904"
+  },
+  {
+    "id": 3,
+    "song_name": "Wonderwall",
+    "artist_name": "Oasis",
+    "type": "Chords",
+    "votes": 150,
+    "rating": 4.5,
+    "tab_url": "https://tabs.ultimate-guitar.com/tab/oasis/wonderwall-chords-2"
+  },
+  {
+    "id": 4,
+    "song_name": "Wonderwall",
+    "artist_name": "Oasis",
+    "type": "Tab",
+    "votes": 85,
+    "rating": 4.3,
+    "tab_url": "https://tabs.ultimate-guitar.com/tab/oasis/wonderwall-tab-1"
+  },
+  {
+    "id": 5,
+    "song_name": "Wonderwall",
+    "artist_name": "Oasis",
+    "type": "Chords",
+    "votes": 10,
+    "rating": 4.9,
+    "tab_url": "https://tabs.ultimate-guitar.com/tab/oasis/wonderwall-chords-low-votes"
+  },
+  {
+    "id": 6,
+    "song_name": "Wonderwall",
+    "artist_name": "Oasis",
+    "type": "Bass Tab",
+    "votes": 60,
+    "rating": 4.1,
+    "tab_url": "https://tabs.ultimate-guitar.com/tab/oasis/wonderwall-bass-1"
+  },
+  {
+    "id": 7,
+    "song_name": "Wonderwall",
+    "artist_name": "Oasis",
+    "type": "Ukulele Chords",
+    "votes": 35,
+    "rating": 4.0,
+    "tab_url": "https://tabs.ultimate-guitar.com/tab/oasis/wonderwall-ukulele-1"
+  }
+]
