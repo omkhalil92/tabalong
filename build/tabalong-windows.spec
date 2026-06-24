@@ -27,6 +27,8 @@ a = Analysis(
         # winsdk WinRT bindings
         "winsdk.windows.media.control",
         "winsdk.windows.foundation",
+        "winsdk.windows.foundation.collections",
+        "winsdk._winrt",
         # requests certificates
         "certifi",
     ],

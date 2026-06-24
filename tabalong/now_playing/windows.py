@@ -65,7 +65,6 @@ class WindowsReader:
         manager = await Manager.request_async()
         last_track: Optional[Track] = None
 
-        # Shared mutable state accessed from event callbacks.
         state: dict = {"session": manager.get_current_session()}
 
         async def read_track() -> Optional[Track]:
@@ -93,20 +92,32 @@ class WindowsReader:
                 if self._on_change:
                     self._on_change(track)
 
+        def _subscribe_session(session) -> None:
+            if session:
+                try:
+                    session.media_properties_changed += on_props_changed
+                except Exception:
+                    pass
+
         def on_session_changed(sender, _args) -> None:
-            state["session"] = sender.get_current_session()
+            new_session = sender.get_current_session()
+            state["session"] = new_session
+            _subscribe_session(new_session)
             asyncio.run_coroutine_threadsafe(notify_if_changed(), self._loop)
 
         def on_props_changed(_sender, _args) -> None:
             asyncio.run_coroutine_threadsafe(notify_if_changed(), self._loop)
 
         manager.current_session_changed += on_session_changed
-        if state["session"]:
-            state["session"].media_properties_changed += on_props_changed
+        _subscribe_session(state["session"])
 
         # Fire once immediately to catch the track that's already playing.
         await notify_if_changed()
 
-        # Stay alive until stop() is called.
+        # Poll every 3s as a fallback — catches players that don't fire events.
+        _poll_counter = 0
         while not self._stop_event.is_set():
             await asyncio.sleep(1.0)
+            _poll_counter += 1
+            if _poll_counter % 3 == 0:
+                await notify_if_changed()
