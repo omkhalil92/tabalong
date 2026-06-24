@@ -23,7 +23,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install pyinstaller pywebview pystray Pillow requests beautifulsoup4 platformdirs winsdk
+          pip install pyinstaller pywebview pystray Pillow requests beautifulsoup4 platformdirs
 
       - name: Build exe
         run: python -m PyInstaller build/tabalong-windows.spec --noconfirm

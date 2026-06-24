@@ -24,11 +24,6 @@ a = Analysis(
         "webview.platforms.winforms",
         # pystray Windows backend
         "pystray._win32",
-        # winsdk WinRT bindings
-        "winsdk.windows.media.control",
-        "winsdk.windows.foundation",
-        "winsdk.windows.foundation.collections",
-        "winsdk._winrt",
         # requests certificates
         "certifi",
     ],
