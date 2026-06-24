@@ -1,39 +1,18 @@
-"""Windows now-playing reader via PowerShell + SMTC (System Media Transport Controls).
+"""Windows now-playing reader via WinRT (winrt package).
 
-Uses a PowerShell subprocess to query the Windows Runtime SMTC API — no winsdk
-package required, works reliably in PyInstaller bundles.
+Uses the winrt Python bindings to read System Media Transport Controls —
+works with Spotify, Apple Music, YouTube Music, and any SMTC-aware player.
 """
 from __future__ import annotations
 
+import asyncio
 import logging
-import subprocess
 import threading
 from typing import Callable, Optional
 
 from .base import Track
 
 logger = logging.getLogger(__name__)
-
-_PS_SCRIPT = r"""
-Add-Type -AssemblyName System.Runtime.WindowsRuntime | Out-Null
-
-function Await($task) {
-    $task.GetAwaiter().GetResult()
-}
-
-try {
-    $managerType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType=WindowsRuntime]
-    $manager = Await($managerType::RequestAsync())
-    $session = $manager.GetCurrentSession()
-    if ($null -eq $session) { exit 0 }
-    $props = Await($session.TryGetMediaPropertiesAsync())
-    if ($null -eq $props -or [string]::IsNullOrEmpty($props.Title)) { exit 0 }
-    $artist = if ($props.Artist) { $props.Artist } else { "" }
-    Write-Output "$($props.Title)`t$($artist)"
-} catch {
-    exit 1
-}
-"""
 
 POLL_INTERVAL = 2.0
 
@@ -48,7 +27,7 @@ class WindowsReader:
         self._on_change = on_change
         self._stop_event.clear()
         self._thread = threading.Thread(
-            target=self._poll_loop, daemon=True, name="WindowsReader"
+            target=self._run, daemon=True, name="WindowsReader"
         )
         self._thread.start()
 
@@ -57,33 +36,39 @@ class WindowsReader:
         if self._thread:
             self._thread.join(timeout=3.0)
 
-    def _poll_loop(self) -> None:
-        last_track: Optional[Track] = None
-        while not self._stop_event.wait(POLL_INTERVAL):
-            track = self._read_track()
-            if track and track != last_track:
-                last_track = track
-                if self._on_change:
-                    self._on_change(track)
-
-    def _read_track(self) -> Optional[Track]:
+    def _run(self) -> None:
         try:
-            result = subprocess.run(
-                ["powershell", "-NoProfile", "-NonInteractive", "-Command", _PS_SCRIPT],
-                capture_output=True,
-                text=True,
-                timeout=5,
-                creationflags=0x08000000,  # CREATE_NO_WINDOW
-            )
-            line = result.stdout.strip()
-            if not line:
-                return None
-            parts = line.split("\t", 1)
-            title = parts[0].strip()
-            artist = parts[1].strip() if len(parts) > 1 else ""
-            if not title:
-                return None
-            return Track(title=title, artist=artist)
+            asyncio.run(self._async_loop())
         except Exception:
-            logger.debug("Windows SMTC poll failed", exc_info=True)
-            return None
+            logger.exception("WindowsReader loop crashed")
+
+    async def _async_loop(self) -> None:
+        try:
+            from winrt.windows.media.control import (
+                GlobalSystemMediaTransportControlsSessionManager as Manager,
+            )
+        except ImportError:
+            logger.error(
+                "winrt not installed — Windows now-playing detection disabled.\n"
+                "Install with: pip install winrt-Windows.Media.Control"
+            )
+            return
+
+        last_track: Optional[Track] = None
+
+        while not self._stop_event.is_set():
+            try:
+                manager = await Manager.request_async()
+                session = manager.get_current_session()
+                if session:
+                    props = await session.try_get_media_properties_async()
+                    if props and props.title:
+                        track = Track(title=props.title, artist=props.artist or "")
+                        if track != last_track:
+                            last_track = track
+                            if self._on_change:
+                                self._on_change(track)
+            except Exception:
+                logger.debug("SMTC read failed", exc_info=True)
+
+            await asyncio.sleep(POLL_INTERVAL)

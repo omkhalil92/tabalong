@@ -24,6 +24,11 @@ a = Analysis(
         "webview.platforms.winforms",
         # pystray Windows backend
         "pystray._win32",
+        # winrt WinRT bindings for SMTC now-playing
+        "winrt.windows.media.control",
+        "winrt.windows.foundation",
+        "winrt._winrt_windows_media_control",
+        "winrt._winrt_windows_foundation",
         # requests certificates
         "certifi",
     ],
