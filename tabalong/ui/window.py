@@ -29,7 +29,7 @@ _STATUS_BAR_JS = """
         'z-index:2147483647','gap:10px','border-top:1px solid #333',
         'box-sizing:border-box',
     ].join(';');
-    bar.innerHTML = '<span style="opacity:.6">TabAlong</span><span>{status}</span>';
+    bar.innerHTML = '<span style="opacity:.6">TabAlong</span><span>{status}</span>{upsell}';
     document.body.appendChild(bar);
     document.body.style.paddingBottom = '26px';
 }})();
@@ -282,11 +282,25 @@ class AppWindow:
 
     # ------------------------------------------------------------------
 
+    def set_is_pro(self, is_pro: bool) -> None:
+        self._is_pro = is_pro
+
+    def _upsell_html(self) -> str:
+        if getattr(self, "_is_pro", False):
+            return ""
+        return (
+            '<a href="https://pumpkinbreaded.gumroad.com/l/tabalong" '
+            'style="margin-left:auto;color:#a78bfa;font-size:10px;'
+            'text-decoration:none;white-space:nowrap;opacity:.85;" '
+            'target="_blank">Pro: auto-pick the best tab → $9</a>'
+        )
+
     def _on_loaded(self) -> None:
         with self._status_lock:
             status = self._status
         escaped = status.replace("'", "\\'").replace("\n", " ")
-        js = _STATUS_BAR_JS.format(status=escaped) + _POPUP_INTERCEPT_JS
+        upsell = self._upsell_html()
+        js = _STATUS_BAR_JS.format(status=escaped, upsell=upsell) + _POPUP_INTERCEPT_JS
         if self._window:
             self._window.evaluate_js(js)
 

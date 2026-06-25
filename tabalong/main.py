@@ -83,6 +83,10 @@ def main() -> None:
     )
 
     def on_ready() -> None:
+        from .license import check_license
+        lic = check_license()
+        window.set_is_pro(lic.is_pro)
+
         reader = _make_reader(prefs)
         loop = AppLoop(
             navigate_fn=window.navigate,
