@@ -25,6 +25,27 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 
+_CURRENT_VERSION = "0.1.0"
+_RELEASES_API = "https://api.github.com/repos/omkhalil92/tabalong/releases/latest"
+
+
+def _check_for_update(tray) -> None:
+    import time
+    time.sleep(10)  # wait for app to fully start
+    try:
+        import requests
+        resp = requests.get(_RELEASES_API, timeout=8)
+        data = resp.json()
+        latest = data.get("tag_name", "").lstrip("v")
+        if latest and latest != _CURRENT_VERSION:
+            tray.notify(
+                "TabAlong Update Available",
+                f"v{latest} is available — download at github.com/omkhalil92/tabalong/releases",
+            )
+    except Exception:
+        pass
+
+
 def _make_reader(prefs: Prefs):
     system = platform.system()
     if system == "Windows":
@@ -87,14 +108,21 @@ def main() -> None:
         lic = check_license()
         window.set_is_pro(lic.is_pro)
 
+        def combined_status(msg: str) -> None:
+            window.set_status(msg)
+            tray.update_status(msg)
+
         reader = _make_reader(prefs)
         loop = AppLoop(
             navigate_fn=window.navigate,
-            status_fn=window.set_status,
+            status_fn=combined_status,
             prefs=prefs,
             smart_navigate_fn=window.smart_navigate,
+            notify_fn=tray.notify if lic.is_pro else None,
         )
         loop_ref.append(loop)
+
+        threading.Thread(target=_check_for_update, args=(tray,), daemon=True).start()
 
         if platform.system() == "Darwin" and hasattr(reader, "set_error_callback"):
             def on_macos_error(msg: str) -> None:

@@ -40,12 +40,14 @@ class AppLoop:
         prefs: Prefs,
         debounce: float = DEBOUNCE_SECONDS,
         smart_navigate_fn: Optional[Callable] = None,
+        notify_fn: Optional[Callable[[str, str], None]] = None,
     ) -> None:
         self._navigate = navigate_fn
         self._set_status = status_fn
         self._prefs = prefs
         self._debounce = debounce
         self._smart_navigate = smart_navigate_fn
+        self._notify = notify_fn
 
         self._paused = False
         self._last_track: Optional[Track] = None
@@ -134,6 +136,8 @@ class AppLoop:
                     track.artist,
                     track.title,
                 )
+                if self._notify:
+                    self._notify("TabAlong", f"Found tab for {track.display()}")
 
             elif self._prefs.use_webview:
                 # Pro + webview with no smart_navigate wired (tests / fallback).

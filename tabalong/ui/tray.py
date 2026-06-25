@@ -50,6 +50,7 @@ class TrayIcon:
         self._on_open_prefs = on_open_prefs
         self._icon = None
         self._paused = False
+        self._current_song = ""
 
         # On macOS the NSStatusItem must be created on the main thread.
         # main.py constructs TrayIcon before webview.start(), so we are
@@ -70,8 +71,24 @@ class TrayIcon:
             threading.Thread(target=self._run_windows, daemon=True, name="TrayIcon").start()
 
     def update_status(self, message: str) -> None:
+        self._current_song = message
         if self._icon:
             self._icon.title = f"TabAlong: {message}"
+
+    def notify(self, title: str, message: str) -> None:
+        """Show an OS notification."""
+        try:
+            if platform.system() == "Darwin":
+                import subprocess
+                subprocess.Popen(
+                    ["osascript", "-e",
+                     f'display notification "{message}" with title "{title}"'],
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                )
+            elif platform.system() == "Windows" and self._icon:
+                self._icon.notify(message, title)
+        except Exception:
+            logger.debug("Notification failed", exc_info=True)
 
     def set_paused(self, paused: bool) -> None:
         self._paused = paused
@@ -99,10 +116,17 @@ class TrayIcon:
         if self._icon:
             self._icon.run()
 
+    def _toggle_startup(self) -> None:
+        from ..startup import is_enabled, set_enabled
+        set_enabled(not is_enabled())
+        self._rebuild_menu()
+
     def _build_menu(self) -> "pystray.Menu":
         import pystray
+        from ..startup import is_enabled
 
         pause_label = "Resume" if self._paused else "Pause"
+        startup_label = "✓ Launch at Login" if is_enabled() else "Launch at Login"
         items = [
             pystray.MenuItem("TabAlong", None, enabled=False),
             pystray.Menu.SEPARATOR,
@@ -112,6 +136,8 @@ class TrayIcon:
         if self._on_open_prefs:
             items.append(pystray.MenuItem("Preferences…", lambda _: self._on_open_prefs()))
         items += [
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem(startup_label, lambda _: self._toggle_startup()),
             pystray.Menu.SEPARATOR,
             pystray.MenuItem("Quit", lambda _: self._do_quit()),
         ]
